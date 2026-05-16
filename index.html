@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人民网财报数据可视化</title>
+    <style>
+        :root {
+            --primary-red: #C41A1A;
+            --dark-red: #8B0000;
+            --light-red: #F5DEDE;
+            --gold: #D4A843;
+            --white: #ffffff;
+            --gray: #f5f5f5;
+            --dark-gray: #333333;
+            --light-gray: #e0e0e0;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            line-height: 1.8;
+            color: var(--dark-gray);
+            background-color: var(--gray);
+        }
+
+        /* ===== Header ===== */
+        header {
+            background: linear-gradient(135deg, var(--primary-red), var(--dark-red));
+            color: var(--white);
+            padding: 2.5rem 0 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.4rem;
+            letter-spacing: 4px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.85;
+            margin-top: 8px;
+            letter-spacing: 2px;
+        }
+
+        .stock-code {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 4px 16px;
+            border: 1px solid rgba(255,255,255,0.5);
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        /* ===== Navigation ===== */
+        nav {
+            background-color: var(--dark-red);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        nav li {
+            margin: 0;
+        }
+
+        nav a {
+            display: block;
+            color: var(--white);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 12px 20px;
+            transition: background-color 0.3s;
+            font-size: 0.95rem;
+        }
+
+        nav a:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ===== Container ===== */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ===== Section ===== */
+        section {
+            padding: 3rem 0;
+            background-color: var(--white);
+            margin: 20px auto;
+            max-width: 1100px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .section-title {
+            color: var(--primary-red);
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 1.8rem;
+            position: relative;
+            padding-bottom: 10px;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background-color: var(--gold);
+        }
+
+        /* ===== Overview Cards ===== */
+        .overview-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .overview-card {
+            background: linear-gradient(135deg, var(--primary-red), var(--dark-red));
+            color: var(--white);
+            padding: 24px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .overview-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(139, 0, 0, 0.3);
+        }
+
+        .overview-card .label {
+            font-size: 0.9rem;
+            opacity: 0.85;
+            margin-bottom: 8px;
+        }
+
+        .overview-card .value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .overview-card .unit {
+            font-size: 0.85rem;
+            opacity: 0.75;
+        }
+
+        /* ===== Business Cards ===== */
+        .business-list {
+            padding: 0 20px;
+        }
+
+        .business-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .business-item:last-child {
+            border-bottom: none;
+        }
+
+        .business-num {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            background-color: var(--primary-red);
+            color: var(--white);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .business-content h3 {
+            margin: 0 0 6px;
+            color: var(--dark-gray);
+            font-size: 1.15rem;
+        }
+
+        .business-content p {
+            margin: 0;
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+
+        /* ===== Table ===== */
+        .data-table-wrapper {
+            padding: 0 20px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0 auto;
+            font-size: 0.95rem;
+        }
+
+        table thead {
+            background-color: var(--primary-red);
+            color: var(--white);
+        }
+
+        table th {
+            padding: 12px 16px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        table td {
+            padding: 10px 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        table tbody tr:hover {
+            background-color: var(--light-red);
+        }
+
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* ===== Bar Chart (CSS only) ===== */
+        .bar-chart {
+            padding: 0 20px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 12px;
+        }
+
+        .bar-label {
+            width: 130px;
+            text-align: right;
+            font-size: 0.9rem;
+            color: #555;
+            flex-shrink: 0;
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 32px;
+            background-color: var(--light-gray);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: var(--white);
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: width 1s ease;
+        }
+
+        .bar-fill.red { background: linear-gradient(90deg, var(--dark-red), var(--primary-red)); }
+        .bar-fill.gold { background: linear-gradient(90deg, #B8860B, var(--gold)); }
+
+        /* ===== Pie Chart (SVG) ===== */
+        .pie-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            padding: 0 20px;
+        }
+
+        .pie-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .pie-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .pie-legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* ===== Flow Diagram ===== */
+        .flow-diagram {
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .flow-box {
+            display: inline-block;
+            background-color: var(--white);
+            border: 2px solid var(--primary-red);
+            border-radius: 10px;
+            padding: 16px 28px;
+            margin: 8px;
+            min-width: 180px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .flow-box.highlight {
+            background-color: var(--primary-red);
+            color: var(--white);
+        }
+
+        .flow-arrow {
+            display: block;
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--primary-red);
+            margin: 4px 0;
+        }
+
+        /* ===== Profit Chain ===== */
+        .profit-chain {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+
+        .profit-box {
+            background-color: var(--light-red);
+            border: 2px solid var(--primary-red);
+            border-radius: 10px;
+            padding: 18px 20px;
+            text-align: center;
+            min-width: 160px;
+            transition: transform 0.3s;
+        }
+
+        .profit-box:hover {
+            transform: scale(1.05);
+        }
+
+        .profit-box .formula-label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .profit-box .formula-text {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--dark-red);
+        }
+
+        .chain-arrow {
+            font-size: 1.5rem;
+            color: var(--primary-red);
+            font-weight: bold;
+        }
+
+        /* ===== Knowledge Section ===== */
+        .knowledge-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .knowledge-card {
+            border: 1px solid var(--light-gray);
+            border-radius: 10px;
+            padding: 24px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .knowledge-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .knowledge-card h3 {
+            margin: 0 0 10px;
+            color: var(--primary-red);
+        }
+
+        .knowledge-card p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .knowledge-card ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+        }
+
+        .knowledge-card li {
+            font-size: 0.88rem;
+            color: #555;
+            margin-bottom: 4px;
+        }
+
+        /* ===== Data Source ===== */
+        .data-source {
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .source-link {
+            display: inline-block;
+            margin: 8px;
+            padding: 8px 20px;
+            background-color: var(--light-red);
+            color: var(--dark-red);
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+
+        .source-link:hover {
+            background-color: var(--primary-red);
+            color: var(--white);
+        }
+
+        /* ===== Footer ===== */
+        footer {
+            background-color: var(--dark-red);
+            color: var(--white);
+            text-align: center;
+            padding: 2rem 0;
+            margin-top: 30px;
+        }
+
+        footer p {
+            margin: 4px 0;
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8rem; }
+            nav ul { flex-direction: column; }
+            nav a { padding: 10px 15px; }
+            .bar-label { width: 90px; font-size: 0.8rem; }
+            .profit-chain { flex-direction: column; }
+            .chain-arrow { transform: rotate(90deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== Header ===== -->
+    <header>
+        <h1>人民网财报数据可视化</h1>
+        <p class="subtitle">上市公司年度报告解读</p>
+        <span class="stock-code">上海证券交易所 603000</span>
+    </header>
+
+    <!-- ===== Navigation ===== -->
+    <nav>
+        <ul>
+            <li><a href="#overview">公司概览</a></li>
+            <li><a href="#business">主营业务</a></li>
+            <li><a href="#revenue">营收数据</a></li>
+            <li><a href="#financials">三大报表</a></li>
+            <li><a href="#profit">利润链条</a></li>
+            <li><a href="#knowledge">财报知识</a></li>
+            <li><a href="#source">数据来源</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+
+        <!-- ===== Section 1: Overview ===== -->
+        <section id="overview">
+            <h2 class="section-title">公司概览</h2>
+            <div class="overview-cards">
+                <div class="overview-card">
+                    <div class="label">公司全称</div>
+                    <div class="value" style="font-size:1.2rem;">人民网股份有限公司</div>
+                </div>
+                <div class="overview-card">
+                    <div class="label">股票代码</div>
+                    <div class="value">603000</div>
+                </div>
+                <div class="overview-card">
+                    <div class="label">上市地点</div>
+                    <div class="value" style="font-size:1.3rem;">上海证券交易所</div>
+                </div>
+                <div class="overview-card">
+                    <div class="label">控股股东</div>
+                    <div class="value" style="font-size:1.2rem;">人民日报社</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Section 2: Business ===== -->
+        <section id="business">
+            <h2 class="section-title">五大主营业务</h2>
+            <div class="business-list">
+                <div class="business-item">
+                    <div class="business-num">1</div>
+                    <div class="business-content">
+                        <h3>广告及宣传服务</h3>
+                        <p>依托人民网官网以及环球网、海外网等子公司网络运营平台，活动及赛事服务平台，提供多维度的广告及宣传服务。</p>
+                    </div>
+                </div>
+                <div class="business-item">
+                    <div class="business-num">2</div>
+                    <div class="business-content">
+                        <h3>内容科技服务</h3>
+                        <p>在以人工智能、大数据、区块链等为代表的新科技体系支撑下，为客户提供内容风控服务和聚合分发服务；基于新媒体平台运营经验，提供各类网站、客户端、国内外社交媒体建设及相关平台内容运营服务。</p>
+                    </div>
+                </div>
+                <div class="business-item">
+                    <div class="business-num">3</div>
+                    <div class="business-content">
+                        <h3>数据及信息服务</h3>
+                        <p>通过大数据平台和SaaS化产品，向用户提供舆情大数据分析、舆情咨询研究、卫星数据应用等垂直领域的数据服务；通过移动平台，向用户提供新闻、舆情、生活、娱乐等信息服务。</p>
+                    </div>
+                </div>
+                <div class="business-item">
+                    <div class="business-num">4</div>
+                    <div class="business-content">
+                        <h3>网络技术服务</h3>
+                        <p>依托完备的技术设施、专业的网络及安全技术人员、先进的管理体系，提供全面的网络技术服务。</p>
+                    </div>
+                </div>
+                <div class="business-item">
+                    <div class="business-num">5</div>
+                    <div class="business-content">
+                        <h3>其他服务</h3>
+                        <p>咨询服务、培训服务及其他服务业务。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Section 3: Revenue ===== -->
+        <section id="revenue">
+            <h2 class="section-title">营收构成（示意）</h2>
+
+            <div class="bar-chart">
+                <h3 style="text-align:center; color:#666; font-weight:normal; margin-bottom:20px;">主营业务收入占比</h3>
+
+                <div class="bar-row">
+                    <div class="bar-label">广告及宣传服务</div>
+                    <div class="bar-track">
+                        <div class="bar-fill red" style="width: 38%;">38%</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">内容科技服务</div>
+                    <div class="bar-track">
+                        <div class="bar-fill red" style="width: 27%;">27%</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">数据及信息服务</div>
+                    <div class="bar-track">
+                        <div class="bar-fill red" style="width: 20%;">20%</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">网络技术服务</div>
+                    <div class="bar-track">
+                        <div class="bar-fill gold" style="width: 10%;">10%</div>
+                    </div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label">其他服务</div>
+                    <div class="bar-track">
+                        <div class="bar-fill gold" style="width: 5%;">5%</div>
+                    </div>
+                </div>
+            </div>
+
+            <br>
+            <div class="data-table-wrapper">
+                <h3 style="text-align:center; color:#666; font-weight:normal; margin-bottom:16px;">费用结构概览</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>费用类别</th>
+                            <th>说明</th>
+                            <th>主要构成</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>销售费用</td>
+                            <td>市场推广与销售相关支出</td>
+                            <td>广告宣传、渠道维护</td>
+                        </tr>
+                        <tr>
+                            <td>研发费用</td>
+                            <td>技术研发投入</td>
+                            <td>AI、大数据、区块链</td>
+                        </tr>
+                        <tr>
+                            <td>管理费用</td>
+                            <td>日常运营管理</td>
+                            <td>人员薪酬、办公等</td>
+                        </tr>
+                        <tr>
+                            <td>财务费用</td>
+                            <td>资金相关费用</td>
+                            <td>利息、汇兑损益</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===== Section 4: Three Financial Statements ===== -->
+        <section id="financials">
+            <h2 class="section-title">三大财务报表</h2>
+
+            <div class="flow-diagram">
+                <div class="flow-box highlight">资产负债表</div>
+                <span class="flow-arrow">&#8596;</span>
+                <div class="flow-box highlight">利润表</div>
+                <span class="flow-arrow">&#8596;</span>
+                <div class="flow-box highlight">现金流量表</div>
+            </div>
+
+            <br>
+
+            <div class="data-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>报表名称</th>
+                            <th>核心问题</th>
+                            <th>关键公式</th>
+                            <th>含义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>资产负债表</strong></td>
+                            <td>有多少钱？</td>
+                            <td>资产 = 负债 + 股东权益</td>
+                            <td>公司拥有的资产、欠债及净资产</td>
+                        </tr>
+                        <tr>
+                            <td><strong>利润表</strong></td>
+                            <td>能赚多少钱？</td>
+                            <td>净利润 = 利润总额 - 税收</td>
+                            <td>反映经营导致的净资产变化</td>
+                        </tr>
+                        <tr>
+                            <td><strong>现金流量表</strong></td>
+                            <td>能拿到多少钱？</td>
+                            <td>经营 + 投资 + 筹资</td>
+                            <td>唯一使用收付实现制的报表</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <br>
+
+            <div class="pie-wrapper">
+                <svg width="260" height="260" viewBox="0 0 260 260">
+                    <!-- Asset composition: 有形资产45%, 无形资产25%, 债权(应收)15%, 其他15% -->
+                    <circle cx="130" cy="130" r="100" fill="none" stroke="#eee" stroke-width="60"/>
+                    <!-- 有形资产 45% = 162deg -->
+                    <circle cx="130" cy="130" r="100" fill="none" stroke="#C41A1A" stroke-width="60"
+                            stroke-dasharray="282.7 345.6" stroke-dashoffset="0"
+                            transform="rotate(-90 130 130)"/>
+                    <!-- 无形资产 25% = 90deg -->
+                    <circle cx="130" cy="130" r="100" fill="none" stroke="#D4A843" stroke-width="60"
+                            stroke-dasharray="157.1 471.2" stroke-dashoffset="-282.7"
+                            transform="rotate(-90 130 130)"/>
+                    <!-- 债权 15% = 54deg -->
+                    <circle cx="130" cy="130" r="100" fill="none" stroke="#8B0000" stroke-width="60"
+                            stroke-dasharray="94.2 534.1" stroke-dashoffset="-439.8"
+                            transform="rotate(-90 130 130)"/>
+                    <!-- 其他 15% = 54deg -->
+                    <circle cx="130" cy="130" r="100" fill="none" stroke="#B8860B" stroke-width="60"
+                            stroke-dasharray="94.2 534.1" stroke-dashoffset="-534.1"
+                            transform="rotate(-90 130 130)"/>
+                    <text x="130" y="125" text-anchor="middle" font-size="14" fill="#333">资产构成</text>
+                    <text x="130" y="145" text-anchor="middle" font-size="12" fill="#888">(示意图)</text>
+                </svg>
+                <div class="pie-legend">
+                    <div class="pie-legend-item">
+                        <div class="pie-legend-color" style="background:#C41A1A;"></div>
+                        <span>有形资产（约45%）</span>
+                    </div>
+                    <div class="pie-legend-item">
+                        <div class="pie-legend-color" style="background:#D4A843;"></div>
+                        <span>无形资产（约25%）</span>
+                    </div>
+                    <div class="pie-legend-item">
+                        <div class="pie-legend-color" style="background:#8B0000;"></div>
+                        <span>债权/应收款（约15%）</span>
+                    </div>
+                    <div class="pie-legend-item">
+                        <div class="pie-legend-color" style="background:#B8860B;"></div>
+                        <span>其他资产（约15%）</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Section 5: Profit Chain ===== -->
+        <section id="profit">
+            <h2 class="section-title">利润计算链条</h2>
+
+            <div class="profit-chain">
+                <div class="profit-box">
+                    <div class="formula-label">第一步</div>
+                    <div class="formula-text">营业总收入</div>
+                </div>
+                <div class="chain-arrow">-</div>
+                <div class="profit-box">
+                    <div class="formula-label">减去</div>
+                    <div class="formula-text">营业总成本</div>
+                </div>
+                <div class="chain-arrow">=</div>
+                <div class="profit-box">
+                    <div class="formula-label">第二步</div>
+                    <div class="formula-text">营业利润</div>
+                </div>
+                <div class="chain-arrow">+/-</div>
+                <div class="profit-box">
+                    <div class="formula-label">加减</div>
+                    <div class="formula-text">营业外收支</div>
+                </div>
+                <div class="chain-arrow">=</div>
+                <div class="profit-box">
+                    <div class="formula-label">第三步</div>
+                    <div class="formula-text">利润总额</div>
+                </div>
+                <div class="chain-arrow">-</div>
+                <div class="profit-box">
+                    <div class="formula-label">减去</div>
+                    <div class="formula-text">所得税</div>
+                </div>
+                <div class="chain-arrow">=</div>
+                <div class="profit-box" style="background-color:var(--primary-red); border-color:var(--dark-red);">
+                    <div class="formula-label" style="color:rgba(255,255,255,0.7);">最终结果</div>
+                    <div class="formula-text" style="color:#fff;">净利润</div>
+                </div>
+            </div>
+
+            <br>
+            <div class="data-table-wrapper">
+                <h3 style="text-align:center; color:#666; font-weight:normal; margin-bottom:16px;">衍生指标</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>指标名称</th>
+                            <th>计算公式</th>
+                            <th>含义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>每股收益 (EPS)</td>
+                            <td>净利润 / 总股本</td>
+                            <td>每持有1股获得的收益</td>
+                        </tr>
+                        <tr>
+                            <td>市盈率 (P/E)</td>
+                            <td>股价 / 每股收益</td>
+                            <td>投资回本所需年数</td>
+                        </tr>
+                        <tr>
+                            <td>净资产</td>
+                            <td>资产 - 负债</td>
+                            <td>归属于股东的权益总和</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===== Section 6: Knowledge ===== -->
+        <section id="knowledge">
+            <h2 class="section-title">财报能看什么？不能看什么？</h2>
+
+            <div class="knowledge-cards">
+                <div class="knowledge-card" style="border-left: 4px solid #4CAF50;">
+                    <h3>财报能看到</h3>
+                    <ul>
+                        <li>公司主营业务和经营模式</li>
+                        <li>营业收入、利润、现金流</li>
+                        <li>股权结构和前十大股东</li>
+                        <li>重要的人与机构关系</li>
+                        <li>研发费用和管理费用</li>
+                        <li>可能面对的风险</li>
+                    </ul>
+                </div>
+                <div class="knowledge-card" style="border-left: 4px solid #f44336;">
+                    <h3>财报不能告诉你</h3>
+                    <ul>
+                        <li>谁偷税漏税了</li>
+                        <li>谁在哪里做了假账</li>
+                        <li>内部管理的真实问题</li>
+                        <li>非公开的重大决策</li>
+                    </ul>
+                    <p style="margin-top:12px; font-style:italic; color:#888;">所有财务报表都存在不同程度的主观性。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Section 7: Data Source ===== -->
+        <section id="source">
+            <h2 class="section-title">数据来源与获取</h2>
+
+            <div class="data-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>获取渠道</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>上海证券交易所</td>
+                            <td>披露 → 定期报告 → 搜索"人民网"</td>
+                        </tr>
+                        <tr>
+                            <td>东方财富网</td>
+                            <td>数据中心 → 公告大全 → 输入股票代码</td>
+                        </tr>
+                        <tr>
+                            <td>公司官网</td>
+                            <td>投资者关系板块</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="data-source">
+                <a class="source-link" href="http://www.sse.com.cn/home/search/?webswd=%E4%BA%BA%E6%B0%91%E7%BD%91" target="_blank">上交所 - 人民网</a>
+                <a class="source-link" href="http://file.finance.sina.com.cn/211.154.219.97:9494/MRGG/CNSESH_STOCK/2022/2022-4/2022-04-15/7990903.PDF" target="_blank">人民网年报(PDF)</a>
+            </div>
+
+            <br>
+            <p style="text-align:center; color:#888; font-size:0.85rem; padding: 0 20px;">
+                注：本页面为课程作业演示用途，营收占比为基于课程课件内容的示意数据，请以公司官方披露的年报数据为准。<br>
+                年报发布时间：每年4月左右发布上一年度年报；每季度发布季度公报；年中发布中报。
+            </p>
+        </section>
+
+    </div>
+
+    <!-- ===== Footer ===== -->
+    <footer>
+        <div class="container">
+            <p>人民网财报数据可视化 | 数据新闻与数据可视化课程作业</p>
+            <p>南京大学新闻传播学院 | 2026年5月</p>
+            <p style="margin-top: 8px; font-size: 0.8rem;">数据来源：人民网年度报告、上海证券交易所、东方财富网</p>
+        </div>
+    </footer>
+
+</body>
+</html>
